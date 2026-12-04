@@ -172,6 +172,24 @@ footer{color:#7f9185}
  nav button{padding:9px 12px;font-size:13px}
  .live-number{color:#f3fff6}
 }
+
+/* Modo Clássico */
+.classic-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.classic-team-card{border:1px solid #35483a;border-radius:14px;padding:12px;background:#17221b;min-width:0}
+.classic-team-card.atletico{border-top:4px solid #e7e7e7}.classic-team-card.cruzeiro{border-top:4px solid #247fc4}
+.classic-team-card h3{text-align:center;font-size:15px;margin:0 0 10px}
+.classic-pick-list{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+.classic-pick{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid #304235;border-radius:9px;background:#1b281f;font-size:13px;margin:0}
+.classic-pick input{width:18px;height:18px;flex:none}
+.classic-live-score{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
+.classic-live-team{font-weight:900;font-size:clamp(14px,3.5vw,19px);overflow-wrap:anywhere}
+.classic-live-score-num{font-size:clamp(42px,12vw,64px);font-weight:1000;line-height:1.1;font-variant-numeric:tabular-nums}
+.classic-score-controls{display:flex;justify-content:center;gap:8px;margin-top:8px}.classic-score-controls .btn{min-width:44px;font-size:20px;padding:7px 12px}
+.classic-roster{display:flex;flex-wrap:wrap;gap:6px}.classic-roster span{font-size:12px;padding:6px 9px;border:1px solid #35483a;border-radius:999px;background:#202d24;display:inline-flex;align-items:center;gap:5px}
+.classic-period{font-size:12px;font-weight:850;letter-spacing:1.5px;color:#83e9a6;text-align:center}
+.classic-clock{font-size:clamp(38px,10vw,52px);font-weight:950;text-align:center;font-variant-numeric:tabular-nums;color:#83e9a6}
+.classic-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+@media(max-width:390px){.classic-team-grid{gap:6px}.classic-team-card{padding:8px}.classic-pick{font-size:12px;padding:7px 5px}}
 </style>
 
 </head>
@@ -191,7 +209,7 @@ footer{color:#7f9185}
 <div id="appShell" hidden>
 <header><div class="wrap"><div class="row between"><div class="row" style="gap:13px;min-width:0"><img class="app-logo" src="./icon-192.png" alt="Escudo Pelada do Bilu"><div><h1>Pelada do Bilu</h1><p>Controle da pelada • segunda-feira</p><div id="cloudStatus" class="cloud-status">Conectando à nuvem…</div></div></div><button class="btn small" id="logoutBtn" type="button">Sair</button></div></div></header>
 <nav id="nav">
-<button class="active" data-page="inicio">Início</button><button data-page="jogadores">Jogadores</button><button data-page="times">Times</button><button data-page="partidas">Partidas</button><button data-page="ranking">Ranking</button><button data-page="dados">Dados</button>
+<button class="active" data-page="inicio">Início</button><button data-page="jogadores">Jogadores</button><button data-page="times">Times</button><button data-page="partidas">Partidas</button><button data-page="classico">Clássico</button><button data-page="ranking">Ranking</button><button data-page="dados">Dados</button>
 </nav>
 <main>
 <section class="page active" id="inicio">
@@ -227,6 +245,37 @@ footer{color:#7f9185}
 <div id="liveMatchFinished" hidden></div></div>
 <div class="card"><h3>Histórico de partidas</h3><div id="matchHistory"></div></div>
 </section>
+
+<section class="page" id="classico">
+ <h2>🏆 Clássico — Atlético-MG x Cruzeiro</h2>
+ <div class="notice">Modo especial de confraternização: escalação livre, sem limite de jogadores por equipe e placar independente do ranking da pelada.</div>
+ <div class="card" id="classicSetup"><h3>Escalação do clássico</h3>
+  <p class="muted">Marque cada jogador no time desejado. Cada participante pode estar em apenas uma equipe. São exibidos os jogadores marcados como presentes na aba Jogadores.</p>
+  <div class="classic-team-grid">
+   <div class="classic-team-card atletico"><h3>⚫⚪ ATLÉTICO-MG <span id="classicAtleticoCount" class="pill">0</span></h3><div class="classic-pick-list" id="classicAtleticoPlayers"></div></div>
+   <div class="classic-team-card cruzeiro"><h3>🔵⚪ CRUZEIRO <span id="classicCruzeiroCount" class="pill">0</span></h3><div class="classic-pick-list" id="classicCruzeiroPlayers"></div></div>
+  </div>
+  <p class="muted" id="classicSetupMessage" style="margin-top:10px"></p><button class="btn" id="startClassicBtn" type="button" style="width:100%">▶ Iniciar clássico</button>
+ </div>
+ <div class="card" id="classicActive" hidden>
+  <div class="row between"><h3>⚽ Clássico em andamento</h3><span class="pill" id="classicStatus">1º tempo</span></div>
+  <div class="classic-period" id="classicPeriod">1º TEMPO</div><div class="classic-clock" id="classicClock">25:00</div>
+  <div class="live-controls"><button class="btn secondary" id="pauseClassicBtn" type="button">⏸ Pausar</button><button class="btn danger" id="finishClassicBtn" type="button">■ Encerrar clássico</button></div>
+  <div class="classic-live-score">
+   <div><div class="classic-live-team">ATLÉTICO-MG</div><div class="classic-live-score-num" id="classicScoreA">0</div><div class="classic-score-controls"><button class="btn secondary" data-classic-goal="A" data-delta="-1" type="button">−</button><button class="btn" data-classic-goal="A" data-delta="1" type="button">+</button></div></div>
+   <div class="live-vs">×</div>
+   <div><div class="classic-live-team">CRUZEIRO</div><div class="classic-live-score-num" id="classicScoreB">0</div><div class="classic-score-controls"><button class="btn secondary" data-classic-goal="B" data-delta="-1" type="button">−</button><button class="btn" data-classic-goal="B" data-delta="1" type="button">+</button></div></div>
+  </div>
+  <div class="classic-team-grid" style="margin-top:18px">
+   <div class="classic-team-card atletico"><h3>ATLÉTICO-MG</h3><div class="classic-roster" id="classicLiveRosterA"></div></div>
+   <div class="classic-team-card cruzeiro"><h3>CRUZEIRO</h3><div class="classic-roster" id="classicLiveRosterB"></div></div>
+  </div>
+  <div id="classicHalfMessage" class="notice" style="margin-top:14px" hidden></div><button class="btn" id="startSecondHalfBtn" type="button" style="width:100%;margin-top:10px" hidden>▶ Iniciar 2º tempo</button>
+ </div>
+ <div class="card" id="classicFinished" hidden></div>
+ <div class="card"><h3>📜 Histórico de clássicos</h3><div id="classicHistory"></div></div>
+</section>
+
 <section class="page" id="ranking">
 <h2>Rankings</h2><div class="subtabs" id="rankingTabs"><button type="button" data-period="general" class="active">Geral</button><button type="button" data-period="month">Mês</button><button type="button" data-period="year">Ano</button><button type="button" data-period="day">Dia</button></div><div class="card" id="rankingFilters" hidden><div id="rankingMonthWrap"><label for="rankingMonth">Mês de referência</label><input id="rankingMonth" type="month"></div><div id="rankingYearWrap"><label for="rankingYear">Ano de referência</label><select id="rankingYear"></select></div><div id="rankingDayWrap" hidden><label for="rankingDay">Data da pelada</label><input id="rankingDay" type="date"></div><div class="muted">As classificações consideram somente as partidas concluídas no período escolhido.</div></div><div class="card"><h3>📊 Resumo da pelada</h3><div id="rankingSummary"></div></div><div class="card"><h3>🏆 Jogadores de linha</h3><div id="fieldRanking"></div></div><div class="card"><h3>🧤 Goleiros</h3><div id="keeperRanking"></div></div><div class="card"><h3>🎨 Vitórias por time</h3><div id="teamRanking"></div></div><div class="card"><h3>⚽ Artilharia</h3><div id="goalsRanking"></div></div>
 </section>
@@ -297,9 +346,10 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHA
 let currentUser=null; let cloudQueue=Promise.resolve(); let appInitialized=false;
 const PRELOADED_PLAYERS=['PH','Juan','Jean','Vitin','Guerron','KJ','Allan','Maysson','sorlove','lipe','olhos','mata barca','Igor sete','Bruno','Lucca','caio h'];
 function initialPlayers(){return [...PRELOADED_PLAYERS.map((name,i)=>({id:'pre-'+(i+1),name,goalkeeper:false,active:true})),{id:'keeper-gudofor',name:'Gudofor',goalkeeper:true,active:true}]}
-const defaultState=()=>({players:initialPlayers(),teams:{azul:[],verde:[],rosa:[],preto:[]},matches:[],rotation:{playing:['azul','verde'],reserve:['rosa','preto']},closedSessions:[]});
+const defaultState=()=>({players:initialPlayers(),teams:{azul:[],verde:[],rosa:[],preto:[]},matches:[],rotation:{playing:['azul','verde'],reserve:['rosa','preto']},closedSessions:[],classicMatches:[],classicDraft:{atletico:[],cruzeiro:[]}});
 let state=defaultState();
 let liveTimer=null;
+let classicTimer=null;
 // Data local em formato ISO, sem depender da formatação regional do navegador.
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`}
 function todayCompletedMatches(date=localDateKey()){return (state.matches||[]).filter(m=>(m.date||'').slice(0,10)===date)}
@@ -336,10 +386,12 @@ async function enterApp(user){
  }
  if(!state.rotation)state.rotation={playing:['azul','verde'],reserve:['rosa','preto']};
  if(!Array.isArray(state.closedSessions))state.closedSessions=[];
+  if(!Array.isArray(state.classicMatches))state.classicMatches=[];if(!state.classicDraft)state.classicDraft={atletico:[],cruzeiro:[]};
  state.players.forEach(p=>{if(p.present===undefined)p.present=p.active!==false;});
  localStorage.setItem(STORE,JSON.stringify(state));
  appInitialized=true;render();setCloudStatus('✓ Conectado à nuvem');
  if(state.liveMatch&&!state.liveMatch.paused){if(liveTimer)clearInterval(liveTimer);liveTimer=setInterval(()=>{if(state.liveMatch&&!state.liveMatch.paused)updateLiveClock();else if(!state.liveMatch){clearInterval(liveTimer);liveTimer=null}},250)}
+  if(state.liveClassic&&!state.liveClassic.paused&&state.liveClassic.endsAt){if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250)}
 }
 document.getElementById('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();const button=document.getElementById('loginButton'),err=document.getElementById('loginError');
@@ -426,7 +478,71 @@ function render(){
  renderRanking();
  document.getElementById('matchHistory').innerHTML=state.matches.length?state.matches.slice().reverse().map(matchCard).join(''):'<div class="empty">Nenhuma partida registrada.</div>';
  renderLiveMatch();
+ renderClassic();
+ renderClassicHistory();
 }
+
+// ===================== MODO CLÁSSICO =====================
+const CLASSIC_DURATION=25*60*1000;
+function classicDraft(){if(!state.classicDraft)state.classicDraft={atletico:[],cruzeiro:[]};return state.classicDraft}
+function renderClassic(){
+ const setup=document.getElementById('classicSetup');if(!setup)return;
+ const live=state.liveClassic,active=document.getElementById('classicActive'),finished=document.getElementById('classicFinished');
+ setup.hidden=!!live;active.hidden=!live;finished.hidden=true;
+ const draft=classicDraft();
+ if(!live){
+  const present=activePlayers().slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const makeList=side=>present.map(p=>{const own=draft[side].includes(p.id),other=side==='atletico'?'cruzeiro':'atletico',taken=draft[other].includes(p.id);return `<label class="classic-pick"><input type="checkbox" data-classic-player="${esc(p.id)}" data-classic-side="${side}" ${own?'checked':''} ${taken?'disabled':''}>${playerAvatar(p,'small')}<span>${esc(p.name)}</span></label>`}).join('')||'<div class="empty">Nenhum jogador presente. Marque a presença na aba Jogadores.</div>';
+  document.getElementById('classicAtleticoPlayers').innerHTML=makeList('atletico');document.getElementById('classicCruzeiroPlayers').innerHTML=makeList('cruzeiro');
+  document.getElementById('classicAtleticoCount').textContent=draft.atletico.length;document.getElementById('classicCruzeiroCount').textContent=draft.cruzeiro.length;
+  document.getElementById('classicSetupMessage').textContent=`Atlético-MG: ${draft.atletico.length} jogador(es) • Cruzeiro: ${draft.cruzeiro.length} jogador(es).`;
+  document.getElementById('startClassicBtn').disabled=!draft.atletico.length||!draft.cruzeiro.length;return;
+ }
+ document.getElementById('classicScoreA').textContent=live.scoreA;document.getElementById('classicScoreB').textContent=live.scoreB;
+ document.getElementById('classicPeriod').textContent=live.half===1?'1º TEMPO':'2º TEMPO';document.getElementById('classicStatus').textContent=live.paused?'Pausado':live.half===1?'1º tempo':'2º tempo';
+ document.getElementById('classicLiveRosterA').innerHTML=(live.rosterA||[]).map(id=>player(id)).filter(Boolean).map(p=>`<span>${playerAvatar(p,'small')} ${esc(p.name)}</span>`).join('')||'<small>Nenhum jogador</small>';
+ document.getElementById('classicLiveRosterB').innerHTML=(live.rosterB||[]).map(id=>player(id)).filter(Boolean).map(p=>`<span>${playerAvatar(p,'small')} ${esc(p.name)}</span>`).join('')||'<small>Nenhum jogador</small>';
+ const halftime=live.half===1&&live.paused&&Number(live.remainingMs)===0;
+ document.getElementById('classicHalfMessage').hidden=!halftime;document.getElementById('classicHalfMessage').textContent=halftime?'⏸ Fim do primeiro tempo! O placar foi mantido. Quando estiverem prontos, inicie o segundo tempo.':'';
+ document.getElementById('startSecondHalfBtn').hidden=!halftime;document.getElementById('pauseClassicBtn').textContent=live.paused?'▶ Continuar':'⏸ Pausar';updateClassicClock();
+}
+function startClassic(){
+ if(state.liveClassic)return;const d=classicDraft(),present=new Set(activePlayers().map(p=>p.id));
+ const a=d.atletico.filter(id=>present.has(id)),b=d.cruzeiro.filter(id=>present.has(id));
+ if(!a.length||!b.length||a.some(id=>b.includes(id))){alert('Selecione jogadores diferentes e presentes para os dois times.');return}
+ const now=Date.now();state.liveClassic={id:crypto.randomUUID(),date:localDateKey(),rosterA:a.slice(),rosterB:b.slice(),scoreA:0,scoreB:0,half:1,startedAt:now,halfStartedAt:now,endsAt:now+CLASSIC_DURATION,remainingMs:CLASSIC_DURATION,paused:false};
+ save();if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250);
+}
+function updateClassicClock(){const m=state.liveClassic;if(!m)return;const left=Math.max(0,Math.ceil(((m.paused?m.remainingMs:m.endsAt-Date.now())||0)/1000));const el=document.getElementById('classicClock');if(el){el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.classList.toggle('warning',left<=60)}}
+function tickClassic(){
+ const m=state.liveClassic;if(!m){if(classicTimer)clearInterval(classicTimer);classicTimer=null;return}if(m.paused)return;
+ if(m.endsAt-Date.now()<=0){m.remainingMs=0;m.paused=true;if(m.half===2){finishClassic('tempo_encerrado');return}if(classicTimer){clearInterval(classicTimer);classicTimer=null}save();return}updateClassicClock();
+}
+function toggleClassicPause(){
+ const m=state.liveClassic;if(!m)return;
+ if(m.paused){if(m.half===1&&m.remainingMs===0)return;m.endsAt=Date.now()+Math.max(0,m.remainingMs||0);m.paused=false;if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250)}
+ else{m.remainingMs=Math.max(0,m.endsAt-Date.now());m.paused=true;if(classicTimer){clearInterval(classicTimer);classicTimer=null}}
+ save();
+}
+function startClassicSecondHalf(){
+ const m=state.liveClassic;if(!m||m.half!==1||!m.paused||m.remainingMs!==0)return;
+ m.half=2;m.remainingMs=CLASSIC_DURATION;m.halfStartedAt=Date.now();m.endsAt=Date.now()+CLASSIC_DURATION;m.paused=false;
+ if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250);save();
+}
+function changeClassicScore(side,delta){const m=state.liveClassic;if(!m)return;const key=side==='A'?'scoreA':'scoreB';m[key]=Math.max(0,(Number(m[key])||0)+delta);save()}
+function finishClassic(reason='manual'){
+ const m=state.liveClassic;if(!m)return;if(classicTimer){clearInterval(classicTimer);classicTimer=null}
+ const result={...m,finishedAt:Date.now(),finishReason:reason};state.classicMatches=state.classicMatches||[];state.classicMatches.push(result);state.liveClassic=null;save();
+ const winner=result.scoreA===result.scoreB?'Empate':result.scoreA>result.scoreB?'Atlético-MG venceu':'Cruzeiro venceu';
+ const box=document.getElementById('classicFinished');box.hidden=false;
+ box.innerHTML=`<h3>🏁 Clássico encerrado</h3><div class="classic-live-score"><div><div class="classic-live-team">ATLÉTICO-MG</div><div class="classic-live-score-num">${result.scoreA}</div></div><div class="live-vs">×</div><div><div class="classic-live-team">CRUZEIRO</div><div class="classic-live-score-num">${result.scoreB}</div></div></div><p class="live-status">${winner}</p><button class="btn" id="newClassicBtn" type="button" style="width:100%">Preparar novo clássico</button>`;
+ document.getElementById('newClassicBtn').addEventListener('click',()=>{state.classicDraft={atletico:[],cruzeiro:[]};save()});
+}
+function renderClassicHistory(){
+ const el=document.getElementById('classicHistory');if(!el)return;const rows=(state.classicMatches||[]).slice().reverse();
+ el.innerHTML=rows.length?rows.map(m=>`<div class="classic-history-row"><div><b>${fmtDate(m.date)}</b><small class="muted" style="display:block">${m.half===2?'2 tempos':'1 tempo'} • ${m.rosterA?.length||0} x ${m.rosterB?.length||0} jogadores</small></div><b>${m.scoreA} × ${m.scoreB}</b></div>`).join(''):'<div class="empty">Nenhum clássico encerrado ainda.</div>';
+}
+
 function rotationTeams(){const r=state.rotation||{playing:['azul','verde']};return Array.isArray(r.playing)&&r.playing.length===2?r.playing:['azul','verde']}
 let pendingMatchTeam=null;
 function renderTeamChoices(){
@@ -569,7 +685,8 @@ function closePeladaForToday(){
  if(state.liveMatch&&(state.liveMatch.date||date).slice(0,10)===date){alert('Ainda existe uma partida em andamento. Encerre a partida antes de encerrar a pelada.');return}
  if(!matches.length){alert('Ainda não há partidas concluídas hoje. Registre e encerre pelo menos uma partida para fechar a pelada e gerar as premiações.');return}
  if(!confirm(`Deseja realmente encerrar a pelada de hoje (${fmtDate(date)})?\n\nO aplicativo vai gerar o resumo usando somente as ${matches.length} partida(s) concluída(s) desta data.`))return;
- if(!Array.isArray(state.closedSessions))state.closedSessions=[];state.closedSessions.push({date,closedAt:new Date().toISOString()});save();openDailySummary(date);
+ if(!Array.isArray(state.closedSessions))state.closedSessions=[];
+  if(!Array.isArray(state.classicMatches))state.classicMatches=[];if(!state.classicDraft)state.classicDraft={atletico:[],cruzeiro:[]};state.closedSessions.push({date,closedAt:new Date().toISOString()});save();openDailySummary(date);
 }
 
 function matchCard(m){return `<div class="item" style="margin-bottom:8px;flex-wrap:wrap"><div class="grow"><b>${esc(teamName(m.teamA))} ${Number(m.scoreA)||0} × ${Number(m.scoreB)||0} ${esc(teamName(m.teamB))}</b><small>${fmtDate(m.date)} • ${m.scoreA===m.scoreB?'Empate':esc(teamName(m.scoreA>m.scoreB?m.teamA:m.teamB))+' venceu'}</small></div><div class="match-actions"><button class="btn secondary small" onclick="openEditMatch('${esc(m.id)}')">✎ Editar</button><button class="btn danger small" onclick="deleteMatch('${esc(m.id)}')">Excluir</button></div></div>`}
@@ -718,6 +835,19 @@ document.getElementById('pauseMatchBtn').addEventListener('click',toggleLivePaus
 document.getElementById('endMatchBtn').addEventListener('click',()=>{if(state.liveMatch&&confirm('Deseja encerrar esta partida agora e registrar o placar atual?'))finishLiveMatch('encerramento_manual')});
 document.getElementById('liveMatchActive').addEventListener('click',e=>{const own=e.target.closest('[data-own-goal]');if(own){addOwnGoal(own.dataset.ownGoal);return}const b=e.target.closest('[data-live-goal]');if(b)addLiveGoal(b.dataset.liveGoal,b.dataset.player)});
 document.getElementById('openExtraScorer').addEventListener('click',openExtraScorerModal);document.getElementById('extraScorerClose').addEventListener('click',closeExtraScorerModal);document.getElementById('extraScorerModal').addEventListener('click',e=>{if(e.target.id==='extraScorerModal')closeExtraScorerModal()});document.getElementById('extraGoalA').addEventListener('click',()=>addExtraScorerGoal('A'));document.getElementById('extraGoalB').addEventListener('click',()=>addExtraScorerGoal('B'));
+
+document.getElementById('classicSetup').addEventListener('change',e=>{
+ const input=e.target.closest('input[data-classic-player]');if(!input)return;
+ const id=input.dataset.classicPlayer,side=input.dataset.classicSide,d=classicDraft();d[side]=d[side].filter(x=>x!==id);
+ if(input.checked){const other=side==='atletico'?'cruzeiro':'atletico';d[other]=d[other].filter(x=>x!==id);d[side].push(id)}
+ renderClassic();
+});
+document.getElementById('startClassicBtn').addEventListener('click',startClassic);
+document.getElementById('pauseClassicBtn').addEventListener('click',toggleClassicPause);
+document.getElementById('startSecondHalfBtn').addEventListener('click',startClassicSecondHalf);
+document.getElementById('finishClassicBtn').addEventListener('click',()=>{if(state.liveClassic&&confirm('Deseja encerrar o clássico e salvar o placar atual?'))finishClassic('encerramento_manual')});
+document.getElementById('classicActive').addEventListener('click',e=>{const b=e.target.closest('[data-classic-goal]');if(b)changeClassicScore(b.dataset.classicGoal,Number(b.dataset.delta))});
+
 let rankingPeriod='general';document.getElementById('rankingMonth').value=currentMonth();document.getElementById('rankingDay').value=new Date().toLocaleDateString('en-CA');document.getElementById('rankingYear').innerHTML=[...new Set([new Date().getFullYear(),...state.matches.map(m=>Number((m.date||'').slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');document.getElementById('rankingTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-period]');if(!b)return;rankingPeriod=b.dataset.period;renderRanking()});document.getElementById('rankingMonth').addEventListener('change',renderRanking);document.getElementById('rankingYear').addEventListener('change',renderRanking);document.getElementById('rankingDay').addEventListener('change',renderRanking);
 document.getElementById('exportBtn').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pelada-do-bilu-backup-'+currentMonth()+'.json';a.click();URL.revokeObjectURL(a.href)});
 document.getElementById('importBtn').addEventListener('click',async()=>{let f=document.getElementById('importFile').files[0];if(!f){alert('Escolha um arquivo JSON.');return}try{let data=JSON.parse(await f.text());if(!Array.isArray(data.players)||!data.teams||!Array.isArray(data.matches))throw Error();if(!confirm('Isso substituirá os dados atuais. Continuar?'))return;state=data;save();alert('Dados importados.')}catch(e){alert('Arquivo inválido ou incompatível.')}});
