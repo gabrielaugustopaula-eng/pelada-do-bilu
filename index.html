@@ -298,7 +298,7 @@ footer{color:#7f9185}
  <div class="card" id="classicActive" hidden>
   <div class="row between"><h3>⚽ Clássico em andamento</h3><span class="pill" id="classicStatus">1º tempo</span></div>
   <div class="classic-period" id="classicPeriod">1º TEMPO</div><div class="classic-clock" id="classicClock">25:00</div>
-  <div class="live-controls"><button class="btn secondary" id="pauseClassicBtn" type="button">⏸ Pausar</button><button class="btn danger" id="finishClassicBtn" type="button">■ Encerrar clássico</button></div>
+  <div class="live-controls"><button class="btn secondary" id="pauseClassicBtn" type="button">⏸ Pausar</button><button class="btn secondary" id="finishFirstHalfBtn" type="button">■ Encerrar primeiro tempo</button><button class="btn danger" id="finishClassicBtn" type="button" hidden>🏁 Encerrar clássico</button></div>
   <div class="classic-live-score">
    <div><div class="classic-live-team">ATLÉTICO-MG</div><div class="classic-live-score-num" id="classicScoreA">0</div></div>
    <div class="live-vs">×</div>
@@ -549,8 +549,14 @@ function renderClassic(){
  };
  renderRoster('A');renderRoster('B');
  const halftime=live.half===1&&live.paused&&Number(live.remainingMs)===0;
- document.getElementById('classicHalfMessage').hidden=!halftime;document.getElementById('classicHalfMessage').textContent=halftime?'⏸ Fim do primeiro tempo! O placar foi mantido. Quando estiverem prontos, inicie o segundo tempo.':'';
- document.getElementById('startSecondHalfBtn').hidden=!halftime;document.getElementById('pauseClassicBtn').textContent=live.paused?'▶ Continuar':'⏸ Pausar';updateClassicClock();
+ const secondHalfEnded=live.half===2&&live.paused&&Number(live.remainingMs)===0;
+ document.getElementById('classicHalfMessage').hidden=!(halftime||secondHalfEnded);
+ document.getElementById('classicHalfMessage').textContent=halftime?'⏸ Primeiro tempo encerrado! O placar, os gols e os cartões foram mantidos. Inicie o segundo tempo quando estiverem prontos.':secondHalfEnded?'⏱ Tempo do segundo tempo encerrado. Confira o placar e toque em “Encerrar clássico” para gerar o resumo.':'';
+ document.getElementById('startSecondHalfBtn').hidden=!halftime;
+ document.getElementById('finishFirstHalfBtn').hidden=live.half!==1||halftime;
+ document.getElementById('finishClassicBtn').hidden=live.half!==2;
+ document.getElementById('pauseClassicBtn').hidden=(halftime||secondHalfEnded);
+ document.getElementById('pauseClassicBtn').textContent=live.paused?'▶ Continuar':'⏸ Pausar';updateClassicClock();
 }
 function startClassic(){
  if(state.liveClassic)return;const d=classicDraft(),present=new Set(activePlayers().map(p=>p.id));
@@ -562,12 +568,18 @@ function startClassic(){
 function updateClassicClock(){const m=state.liveClassic;if(!m)return;const left=Math.max(0,Math.ceil(((m.paused?m.remainingMs:m.endsAt-Date.now())||0)/1000));const el=document.getElementById('classicClock');if(el){el.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.classList.toggle('warning',left<=60)}}
 function tickClassic(){
  const m=state.liveClassic;if(!m){if(classicTimer)clearInterval(classicTimer);classicTimer=null;return}if(m.paused)return;
- if(m.endsAt-Date.now()<=0){m.remainingMs=0;m.paused=true;if(m.half===2){finishClassic('tempo_encerrado');return}if(classicTimer){clearInterval(classicTimer);classicTimer=null}save();return}updateClassicClock();
+ if(m.endsAt-Date.now()<=0){m.remainingMs=0;m.paused=true;if(classicTimer){clearInterval(classicTimer);classicTimer=null}save();return}updateClassicClock();
 }
 function toggleClassicPause(){
  const m=state.liveClassic;if(!m)return;
- if(m.paused){if(m.half===1&&m.remainingMs===0)return;m.endsAt=Date.now()+Math.max(0,m.remainingMs||0);m.paused=false;if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250)}
+ if(m.paused){if(Number(m.remainingMs)===0)return;m.endsAt=Date.now()+Math.max(0,m.remainingMs||0);m.paused=false;if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250)}
  else{m.remainingMs=Math.max(0,m.endsAt-Date.now());m.paused=true;if(classicTimer){clearInterval(classicTimer);classicTimer=null}}
+ save();
+}
+function finishClassicFirstHalf(){
+ const m=state.liveClassic;if(!m||m.half!==1)return;
+ m.remainingMs=0;m.paused=true;m.firstHalfEndedAt=Date.now();
+ if(classicTimer){clearInterval(classicTimer);classicTimer=null}
  save();
 }
 function startClassicSecondHalf(){
@@ -597,9 +609,13 @@ function classicStatsMarkup(result){
 function finishClassic(reason='manual'){
  const m=state.liveClassic;if(!m)return;if(classicTimer){clearInterval(classicTimer);classicTimer=null}classicSyncScores(m);
  const result={...m,finishedAt:Date.now(),finishReason:reason};state.classicMatches=state.classicMatches||[];state.classicMatches.push(result);state.liveClassic=null;save();
- const winner=result.scoreA===result.scoreB?'Empate':result.scoreA>result.scoreB?'Atlético-MG venceu':'Cruzeiro venceu';
+ const winner=result.scoreA===result.scoreB?'Empate':result.scoreA>result.scoreB?'Atlético-MG':'Cruzeiro';
+ const goalCounts={};[...(result.goalsA||[]),...(result.goalsB||[])].forEach(g=>{const id=typeof g==='string'?g:g.playerId;if(id)goalCounts[id]=(goalCounts[id]||0)+1});
+ const maxGoals=Math.max(0,...Object.values(goalCounts));
+ const topScorers=maxGoals?Object.entries(goalCounts).filter(([,n])=>n===maxGoals).map(([id])=>`${esc(classicPlayerName(id))} (${maxGoals} ${maxGoals===1?'gol':'gols'})`).join(' • '):'Nenhum gol marcado';
+ const winnerText=winner==='Empate'?'Clássico terminou empatado':`Time ganhador: ${winner}`;
  const box=document.getElementById('classicFinished');box.hidden=false;
- box.innerHTML=`<h3>🏁 Clássico encerrado</h3><div class="classic-live-score"><div><div class="classic-live-team">ATLÉTICO-MG</div><div class="classic-live-score-num">${result.scoreA}</div></div><div class="live-vs">×</div><div><div class="classic-live-team">CRUZEIRO</div><div class="classic-live-score-num">${result.scoreB}</div></div></div><p class="live-status">${winner}</p>${classicStatsMarkup(result)}<button class="btn" id="newClassicBtn" type="button" style="width:100%;margin-top:12px">Preparar novo clássico</button>`;
+ box.innerHTML=`<h3>🏁 Resumo do clássico</h3><div class="classic-live-score"><div><div class="classic-live-team">ATLÉTICO-MG</div><div class="classic-live-score-num">${result.scoreA}</div></div><div class="live-vs">×</div><div><div class="classic-live-team">CRUZEIRO</div><div class="classic-live-score-num">${result.scoreB}</div></div></div><div class="classic-scorers"><h3>🏆 ${winnerText}</h3><h3>🥇 Artilheiro${Object.values(goalCounts).filter(n=>n===maxGoals).length>1?'s':''} do clássico</h3><b>${topScorers}</b></div>${classicStatsMarkup(result)}<button class="btn" id="newClassicBtn" type="button" style="width:100%;margin-top:12px">Preparar novo clássico</button>`;
  document.getElementById('newClassicBtn').addEventListener('click',()=>{state.classicDraft={atletico:[],cruzeiro:[]};save()});
 }
 function deleteClassic(id){if(!confirm('Excluir este clássico do histórico? Essa ação não pode ser desfeita.'))return;state.classicMatches=(state.classicMatches||[]).filter(m=>m.id!==id);save()}
@@ -908,8 +924,9 @@ document.getElementById('classicSetup').addEventListener('change',e=>{
 });
 document.getElementById('startClassicBtn').addEventListener('click',startClassic);
 document.getElementById('pauseClassicBtn').addEventListener('click',toggleClassicPause);
+document.getElementById('finishFirstHalfBtn').addEventListener('click',()=>{if(state.liveClassic&&state.liveClassic.half===1&&confirm('Encerrar o primeiro tempo e manter o placar, gols e cartões para o segundo tempo?'))finishClassicFirstHalf()});
 document.getElementById('startSecondHalfBtn').addEventListener('click',startClassicSecondHalf);
-document.getElementById('finishClassicBtn').addEventListener('click',()=>{if(state.liveClassic&&confirm('Deseja encerrar o clássico e salvar o placar atual?'))finishClassic('encerramento_manual')});
+document.getElementById('finishClassicBtn').addEventListener('click',()=>{if(state.liveClassic&&confirm('Deseja encerrar o clássico e gerar o resumo final?'))finishClassic('encerramento_manual')});
 document.getElementById('classicActive').addEventListener('click',e=>{const goal=e.target.closest('[data-classic-player-goal]');if(goal){changeClassicPlayerGoal(goal.dataset.classicPlayerGoal,goal.dataset.player,Number(goal.dataset.delta));return}const card=e.target.closest('[data-classic-card]');if(card)changeClassicCard(card.dataset.classicCard,card.dataset.player,Number(card.dataset.delta))});
 document.getElementById('classicHistory').addEventListener('click',e=>{const b=e.target.closest('[data-delete-classic]');if(b)deleteClassic(b.dataset.deleteClassic)});
 
