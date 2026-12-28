@@ -433,12 +433,33 @@ async function enterApp(user){
   if(state.liveClassic&&!state.liveClassic.paused&&state.liveClassic.endsAt){if(classicTimer)clearInterval(classicTimer);classicTimer=setInterval(tickClassic,250)}
 }
 document.getElementById('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();const button=document.getElementById('loginButton'),err=document.getElementById('loginError');
- button.disabled=true;button.textContent='Entrando…';err.textContent='';
- const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;
- const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
- if(error){err.textContent='Não foi possível entrar. Confira o e-mail e a senha.';button.disabled=false;button.textContent='Entrar';return}
- try{await enterApp(data.user)}finally{button.disabled=false;button.textContent='Entrar'}
+ e.preventDefault();
+ const button=document.getElementById('loginButton');
+ const err=document.getElementById('loginError');
+ button.disabled=true;
+ button.textContent='Entrando…';
+ err.textContent='';
+ const email=document.getElementById('loginEmail').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ try {
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error){
+     console.error('Erro de autenticação Supabase:', {message:error.message,status:error.status,code:error.code});
+     const msg=String(error.message||'').toLowerCase();
+     if(msg.includes('invalid login credentials')) err.textContent='O Supabase não reconheceu esse e-mail e senha. Confirme os dados ou verifique se a senha do usuário foi alterada.';
+     else if(msg.includes('email not confirmed')) err.textContent='Este e-mail ainda não foi confirmado no Supabase.';
+     else if(msg.includes('too many requests')) err.textContent='Muitas tentativas de login. Aguarde alguns minutos e tente novamente.';
+     else err.textContent='Falha no login: '+(error.message||'erro não identificado')+(error.status?' (HTTP '+error.status+')':'');
+     return;
+   }
+   await enterApp(data.user);
+ } catch(loginException) {
+   console.error('Falha inesperada durante o login:',loginException);
+   err.textContent='Erro de conexão ao tentar entrar: '+(loginException?.message||'verifique sua internet e tente novamente.');
+ } finally {
+   button.disabled=false;
+   button.textContent='Entrar';
+ }
 });
 document.getElementById('logoutBtn').addEventListener('click',async()=>{await supabaseClient.auth.signOut();currentUser=null;appInitialized=false;document.getElementById('appShell').hidden=true;document.getElementById('loginScreen').hidden=false;document.getElementById('loginPassword').value=''});
 (async()=>{const {data,error}=await supabaseClient.auth.getSession();if(!error&&data.session)await enterApp(data.session.user)})();
